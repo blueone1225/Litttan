@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DITOO-16 復古像素點陣遊戲機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sage-light: #8fa387;
+      --sage-main: #72866b;
+      --sage-dark: #4f6149;
+      --key-green: #85a474;
+      --key-green-top: #98b886;
+      --key-green-shadow: #4a633d;
+      --key-yellow: #e5cb6b;
+      --key-yellow-top: #f2da7d;
+      --key-yellow-shadow: #9b822b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at 50% 25%, #2b312c 0%, #171a18 65%, #0e100f 100%);
+      color: #e5ebe3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 10px;
+    }
+
+    /* 機身外殼 */
+    .console-wrapper {
+      width: 100%;
+      max-width: 392px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 24px 32px rgba(0, 0, 0, 0.7));
+    }
+
+    /* 頂部網格喇叭孔 */
+    .top-speaker {
+      width: 52%;
+      height: 15px;
+      background: linear-gradient(180deg, #98c488 0%, #7aa56b 100%);
+      border-radius: 12px 12px 2px 2px;
+      border: 2px solid #5a7d4e;
+      border-bottom: none;
+      position: relative;
+      z-index: 2;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45);
+      background-image: radial-gradient(#4c6c41 1.1px, transparent 1.1px);
+      background-size: 5px 5px;
+    }
+
+    /* CRT 螢幕機頭 */
+    .monitor-head {
+      width: 100%;
+      background: linear-gradient(145deg, var(--sage-light) 0%, var(--sage-main) 45%, var(--sage-dark) 100%);
+      border-radius: 38px 38px 28px 28px;
+      padding: 15px 17px 17px;
+      position: relative;
+      box-shadow:
+        inset 0 3px 6px rgba(255, 255, 255, 0.38),
+        inset 0 -6px 10px rgba(25, 34, 22, 0.55),
+        0 8px 16px rgba(0, 0, 0, 0.45);
+      border: 2px solid #596b53;
+    }
+
+    .monitor-bezel {
+      background: linear-gradient(160deg, #596059 0%, #3d423d 100%);
+      border-radius: 28px;
+      padding: 13px;
+      box-shadow:
+        inset 0 2px 5px rgba(255, 255, 255, 0.16),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.65),
+        0 2px 4px rgba(255, 255, 255, 0.15);
+    }
+
+    .crt-frame {
+      background: #07080a;
+      border-radius: 22px;
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        inset 0 0 18px rgba(0, 0, 0, 0.95),
+        0 0 0 2px #1c201d;
+    }
+
+    /* 60fps 高速渲染畫布 */
+    #led-canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 12px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* CRT 玻璃反光覆蓋層 */
+    .crt-glass-glare {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 35%),
+        radial-gradient(circle at 50% 50%, transparent 64%, rgba(0, 0, 0, 0.52) 100%);
+      pointer-events: none;
+      z-index: 3;
+      border-radius: 20px;
+    }
+
+    .console-neck {
+      width: 82%;
+      height: 11px;
+      background: linear-gradient(180deg, #273024 0%, #44533f 100%);
+      margin-top: -4px;
+      margin-bottom: -6px;
+      z-index: 1;
+      border-radius: 6px;
+    }
+
+    /* 機械鍵盤底座 */
+    .keyboard-base {
+      width: 92%;
+      background: linear-gradient(165deg, var(--sage-light) 0%, var(--sage-main) 50%, var(--sage-dark) 100%);
+      border-radius: 18px 18px 34px 34px;
+      padding: 13px 15px 19px;
+      position: relative;
+      z-index: 2;
+      box-shadow:
+        inset 0 3px 5px rgba(255, 255, 255, 0.35),
+        inset 0 -8px 14px rgba(22, 30, 20, 0.65),
+        0 10px 20px rgba(0, 0, 0, 0.5);
+      border: 2px solid #596b53;
+    }
+
+    .switch-well {
+      background: linear-gradient(180deg, #2b2f2a 0%, #3b403a 100%);
+      border-radius: 14px;
+      padding: 9px 9px 11px;
+      box-shadow:
+        inset 0 4px 8px rgba(0, 0, 0, 0.8),
+        0 1px 2px rgba(255, 255, 255, 0.25);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) 52px;
+      grid-template-rows: repeat(2, 52px);
+      gap: 8px 8px;
+      align-items: center;
+      position: relative;
+    }
+
+    /* 機械鍵帽 */
+    .mech-key {
+      position: relative;
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      outline: none;
+      padding: 0;
+      background: var(--key-green-shadow);
+      box-shadow:
+        0 5px 0 #263320,
+        0 7px 9px rgba(0, 0, 0, 0.55),
+        0 0 11px rgba(59, 130, 246, 0.45);
+      transition: transform 0.04s ease-out, box-shadow 0.04s ease-out;
+    }
+
+    .mech-key-cap {
+      position: absolute;
+      inset: 2px 4px 7px 4px;
+      background: linear-gradient(160deg, var(--key-green-top) 0%, var(--key-green) 100%);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4b6141;
+      font-weight: 800;
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.45),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .mech-key.key-yellow {
+      background: var(--key-yellow-shadow);
+      box-shadow:
+        0 5px 0 #5b4b13,
+        0 7px 9px rgba(0, 0, 0, 0.55),
+        0 0 11px rgba(59, 130, 246, 0.45);
+    }
+
+    .mech-key.key-yellow .mech-key-cap {
+      background: linear-gradient(160deg, var(--key-yellow-top) 0%, var(--key-yellow) 100%);
+      color: #7c661c;
+    }
+
+    .mech-key:active,
+    .mech-key.pressed {
+      transform: translateY(4px);
+      box-shadow:
+        0 1px 0 #263320,
+        0 2px 4px rgba(0, 0, 0, 0.6),
+        0 0 16px rgba(96, 165, 250, 0.85);
+    }
+
+    .mech-key.key-yellow:active,
+    .mech-key.key-yellow.pressed {
+      box-shadow:
+        0 1px 0 #5b4b13,
+        0 2px 4px rgba(0, 0, 0, 0.6),
+        0 0 16px rgba(96, 165, 250, 0.85);
+    }
+
+    /* 金色金屬搖桿 */
+    .lever-slot {
+      grid-column: 4;
+      grid-row: 1 / span 2;
+      height: 100px;
+      width: 42px;
+      margin: 0 auto;
+      background: #1c1f1c;
+      border-radius: 12px;
+      border: 2px solid #4d534c;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.9);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .lever-slot:active {
+      cursor: grabbing;
+    }
+
+    .lever-track {
+      width: 11px;
+      height: 74px;
+      background: #0d0f0d;
+      border-radius: 6px;
+      box-shadow: inset 0 2px 4px #000;
+    }
+
+    .lever-knob {
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 32% 28%, #fff6cc 0%, #e6be53 32%, #9e761e 78%, #59400a 100%);
+      box-shadow:
+        0 6px 8px rgba(0, 0, 0, 0.75),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s cubic-bezier(0.22, 1.35, 0.36, 1);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .brand-emboss {
+      position: absolute;
+      bottom: 4px;
+      right: 24px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: rgba(43, 56, 39, 0.65);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    /* 極簡資訊提示條 */
+    .minimal-bar {
+      background: rgba(20, 24, 21, 0.82);
+      border: 1px solid rgba(143, 163, 135, 0.25);
+      backdrop-filter: blur(6px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 復古像素遊戲機主體 -->
+  <main class="console-wrapper">
+    <div class="top-speaker"></div>
+
+    <!-- CRT 螢幕機頭 -->
+    <section class="monitor-head">
+      <div class="monitor-bezel">
+        <div class="crt-frame">
+          <canvas id="led-canvas" width="384" height="384" aria-label="16x16 點陣互動螢幕"></canvas>
+          <div class="crt-glass-glare"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="console-neck"></div>
+
+    <!-- 機械鍵盤底座 -->
+    <section class="keyboard-base">
+      <div class="switch-well">
+        <!-- 黃色 M 模式切換鍵 -->
+        <button type="button" id="btn-m" class="mech-key key-yellow" aria-label="切換模式 M">
+          <span class="mech-key-cap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 18V8a2 2 0 0 1 4 0v10M8 8a2 2 0 0 1 4 0v10M12 8a2 2 0 0 1 4 0v10"/>
+            </svg>
+          </span>
+        </button>
+
+        <!-- 綠色 + 樣式切換/動作鍵 -->
+        <button type="button" id="btn-plus" class="mech-key" aria-label="切換樣式或動作">
+          <span class="mech-key-cap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+              <line x1="12" y1="6" x2="12" y2="18"></line>
+              <line x1="6" y1="12" x2="18" y2="12"></line>
+            </svg>
+          </span>
+        </button>
+
+        <!-- 綠色 ☀ 亮度循環鍵 -->
+        <button type="button" id="btn-sun" class="mech-key" aria-label="切換螢幕亮度">
+          <span class="mech-key-cap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="4"></line>
+              <line x1="12" y1="20" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="4" y2="12"></line>
+              <line x1="20" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+              <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+            </svg>
+          </span>
+        </button>
+
+        <!-- 綠色 ← 左鍵 -->
+        <button type="button" id="btn-left" class="mech-key" aria-label="向左">
+          <span class="mech-key-cap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="11 18 5 12 11 6"></polyline>
+            </svg>
+          </span>
+        </button>
+
+        <!-- 綠色 ↓ 下鍵 -->
+        <button type="button" id="btn-down" class="mech-key" aria-label="向下">
+          <span class="mech-key-cap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="18 13 12 19 6 13"></polyline>
+            </svg>
+          </span>
+        </button>
+
+        <!-- 綠色 → 右鍵 -->
+        <button type="button" id="btn-right" class="mech-key" aria-label="向右">
+          <span class="mech-key-cap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="13 6 19 12 13 18"></polyline>
+            </svg>
+          </span>
+        </button>
+
+        <!-- 右側金色金屬搖桿 -->
+        <div id="gold-lever" class="lever-slot" role="slider" aria-label="金色方向搖桿" tabindex="0">
+          <div class="lever-track"></div>
+          <div id="lever-knob" class="lever-knob"></div>
+        </div>
+      </div>
+
+      <div class="brand-emboss">DITOO</div>
+    </section>
+  </main>
+
+  <!-- 機身下方極簡資訊提示條 -->
+  <footer class="w-full max-w-[392px] mt-3 px-1">
+    <div class="minimal-bar rounded-full px-3.5 py-1.5 flex items-center justify-between text-xs shadow-lg">
+      <div class="flex items-center gap-2 truncate">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="hud-mode" class="font-bold text-emerald-100 truncate">經典角色圖鑑</span>
+        <span id="hud-sub" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-stone-800/90 text-amber-300 shrink-0">01/12</span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="hud-hint" class="text-[11px] text-stone-400 hidden sm:inline">M模式 · +樣式 · 點擊螢幕互動</span>
+        <button id="sound-toggle" type="button" title="音效開關"
+          class="p-1 rounded-full hover:bg-stone-700/80 text-stone-200 transition">
+          <svg id="icon-sound-on" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * DITOO-16 復古像素點陣遊戲機 (60fps Canvas 高速引擎版)
+     * 單一 Canvas 離屏預渲染遮罩 + requestAnimationFrame 零延遲渲染
+     */
+    (function () {
+      // --- 1. 音效合成器 (Web Audio API) ---
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playMechClick(pitch = 1.0) {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.014);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2500 * pitch, now);
+          filter.Q.setValueAtTime(2.5, now);
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start(now);
+        } catch (e) {}
+      }
+
+      function playTone(freq, duration = 0.08, type = 'square', vol = 0.1) {
+        if (!soundEnabled) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      // --- 2. Canvas 60fps 渲染引擎與離屏 LED 燈珠遮罩 ---
+      const canvas = document.getElementById('led-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const SIZE = 384; // 16 * 24px
+      const CELL = 24;
+      const PAD = 2;
+      const LED_SIZE = CELL - PAD * 2;
+
+      // 16x16 色彩緩衝區
+      const buffer = Array.from({ length: 16 }, () => Array(16).fill('#12151b'));
+
+      // 離屏預渲染：LED 燈珠網格隔離框與中心高光反射層（只建立一次，每幀直接 drawImage，零效能損耗）
+      const overlayCanvas = document.createElement('canvas');
+      overlayCanvas.width = SIZE;
+      overlayCanvas.height = SIZE;
+      const octx = overlayCanvas.getContext('2d');
+
+      function buildLedOverlay() {
+        octx.clearRect(0, 0, SIZE, SIZE);
+        // 1. 繪製燈珠之間的黑色物理隔柵
+        octx.fillStyle = '#060709';
+        for (let i = 0; i <= 16; i++) {
+          const pos = i * CELL;
+          octx.fillRect(0, pos - PAD, SIZE, PAD * 2);
+          octx.fillRect(pos - PAD, 0, PAD * 2, SIZE);
+        }
+        // 2. 為每顆燈珠加上圓角內凹邊緣與立體高光點
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const px = x * CELL + PAD;
+            const py = y * CELL + PAD;
+            // 左上微高光
+            const grad = octx.createRadialGradient(
+              px + LED_SIZE * 0.32, py + LED_SIZE * 0.32, 1,
+              px + LED_SIZE * 0.5, py + LED_SIZE * 0.5, LED_SIZE * 0.65
+            );
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+            grad.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+            octx.fillStyle = grad;
+            octx.fillRect(px, py, LED_SIZE, LED_SIZE);
+          }
+        }
+      }
+      buildLedOverlay();
+
+      const BRIGHTNESS_LEVELS = [
+        { name: '微光', mult: 0.68, glow: false },
+        { name: '標準', mult: 0.92, glow: true },
+        { name: '鮮豔', mult: 1.05, glow: true },
+        { name: '超頻', mult: 1.2, glow: true }
+      ];
+      let brightnessIdx = 1;
+
+      function clearBuf(color = '#12151b') {
+        for (let y = 0; y < 16; y++) {
+          const row = buffer[y];
+          for (let x = 0; x < 16; x++) row[x] = color;
+        }
+      }
+
+      function setPx(x, y, color) {
+        const ix = Math.round(x);
+        const iy = Math.round(y);
+        if (ix >= 0 && ix < 16 && iy >= 0 && iy < 16) {
+          buffer[iy][ix] = color;
+        }
+      }
+
+      // 輔助繪製字串矩陣
+      function drawMap(map, colorDict, ox = 0, oy = 0) {
+        for (let y = 0; y < map.length; y++) {
+          const line = map[y];
+          for (let x = 0; x < line.length; x++) {
+            const ch = line[x];
+            if (colorDict[ch]) setPx(x + ox, y + oy, colorDict[ch]);
+          }
+        }
+      }
+
+      // 點擊螢幕觸發的浮動愛心/星星粒子（跨模式通用）
+      const sparkParticles = [];
+      function spawnClickBurst(gx, gy) {
+        const colors = ['#fb7185', '#fbbf24', '#38bdf8', '#34d399', '#e879f9'];
+        for (let i = 0; i < 10; i++) {
+          const angle = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+          const speed = 0.12 + Math.random() * 0.22;
+          sparkParticles.push({
+            x: gx,
+            y: gy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.08,
+            life: 22 + Math.floor(Math.random() * 10),
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      function renderCanvas() {
+        const bLevel = BRIGHTNESS_LEVELS[brightnessIdx];
+        ctx.fillStyle = '#060709';
+        ctx.fillRect(0, 0, SIZE, SIZE);
+
+        // 繪製 256 顆 LED 色塊
+        for (let y = 0; y < 16; y++) {
+          const row = buffer[y];
+          const py = y * CELL + PAD;
+          for (let x = 0; x < 16; x++) {
+            const col = row[x];
+            if (col === '#12151b') {
+              ctx.fillStyle = '#12151b';
+              ctx.fillRect(x * CELL + PAD, py, LED_SIZE, LED_SIZE);
+            } else {
+              ctx.fillStyle = col;
+              ctx.fillRect(x * CELL + PAD, py, LED_SIZE, LED_SIZE);
+            }
+          }
+        }
+
+        // 疊加離屏立體燈珠高光與網格遮罩
+        ctx.drawImage(overlayCanvas, 0, 0);
+
+        // 亮度調節濾鏡層
+        if (bLevel.mult < 1) {
+          ctx.fillStyle = `rgba(0, 0, 0, ${1 - bLevel.mult})`;
+          ctx.fillRect(0, 0, SIZE, SIZE);
+        } else if (bLevel.mult > 1) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = `rgba(255, 255, 255, ${(bLevel.mult - 1) * 0.35})`;
+          ctx.fillRect(0, 0, SIZE, SIZE);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+
+      // --- 3. 模式 1：12 種生動點陣角色與動態表情 ---
+      const CHARACTERS = [
+        {
+          name: '紅帽微笑角色',
+          draw: (st, t) => {
+            // 還原圖片紫黑漸層背景
+            for (let y = 0; y < 16; y++) {
+              let bg = '#0f1018';
+              if (y === 0) bg = '#73387a';
+              else if (y === 1) bg = '#5c2b63';
+              else if (y === 2) bg = '#46214c';
+              else if (y === 3) bg = '#331938';
+              else if (y <= 6) bg = '#221429';
+              else if (y <= 10) bg = '#161321';
+              for (let x = 0; x < 16; x++) setPx(x, y, bg);
+            }
+            const ox = st.ox, oy = st.oy;
+            const redRows = [
+              { y: 1, x1: 5, x2: 10, c: '#dc2626' },
+              { y: 2, x1: 3, x2: 12, c: '#dc2626' },
+              { y: 3, x1: 2, x2: 13, c: '#b91c1c' },
+              { y: 4, x1: 1, x2: 14, c: '#b91c1c' },
+              { y: 5, x1: 1, x2: 14, c: '#b91c1c' },
+              { y: 6, x1: 2, x2: 13, c: '#991b1b' },
+              { y: 7, x1: 2, x2: 13, c: '#991b1b' },
+              { y: 8, x1: 3, x2: 12, c: '#7f1d1d' }
+            ];
+            redRows.forEach(r => { for (let x = r.x1; x <= r.x2; x++) setPx(x + ox, r.y + oy, r.c); });
+
+            const faceRows = [
+              { y: 5, x1: 5, x2: 10, c: '#dbeafe' },
+              { y: 6, x1: 4, x2: 11, c: '#dbeafe' },
+              { y: 7, x1: 4, x2: 11, c: '#93c5fd' },
+              { y: 8, x1: 4, x2: 11, c: '#93c5fd' },
+              { y: 9, x1: 3, x2: 12, c: '#93c5fd' },
+              { y: 10, x1: 4, x2: 11, c: '#93c5fd' },
+              { y: 11, x1: 5, x2: 10, c: '#60a5fa' },
+              { y: 12, x1: 4, x2: 11, c: '#60a5fa' },
+              { y: 13, x1: 3, x2: 12, c: '#3b82f6' },
+              { y: 14, x1: 3, x2: 12, c: '#2563eb' },
+              { y: 15, x1: 4, x2: 11, c: '#1d4ed8' }
+            ];
+            faceRows.forEach(r => { for (let x = r.x1; x <= r.x2; x++) setPx(x + ox, r.y + oy, r.c); });
+
+            const blink = (t % 140 < 8) || st.actionTimer > 0;
+            if (blink) {
+              setPx(5 + ox, 8 + oy, '#090d16'); setPx(6 + ox, 8 + oy, '#090d16');
+              setPx(9 + ox, 8 + oy, '#090d16'); setPx(10 + ox, 8 + oy, '#090d16');
+            } else {
+              setPx(6 + ox, 8 + oy, '#090d16'); setPx(9 + ox, 8 + oy, '#090d16');
+            }
+            setPx(4 + ox, 9 + oy, '#f472b6'); setPx(11 + ox, 9 + oy, '#f472b6');
+            setPx(6 + ox, 10 + oy, '#090d16'); setPx(7 + ox, 11 + oy, '#090d16');
+            setPx(8 + ox, 11 + oy, '#090d16'); setPx(9 + ox, 10 + oy, '#090d16');
+          }
+        },
+        {
+          name: '眨眼愛心臉',
+          draw: (st, t) => {
+            clearBuf('#1a0b16');
+            const beat = Math.sin(t * 0.14) > 0;
+            const c = beat ? '#fb7185' : '#f43f5e';
+            const dict = { R: c, W: '#ffe4e6', K: '#1f0915', P: '#f472b6' };
+            const face = [
+              '....YYYYYYYY....',
+              '..YYYYYYYYYYYY..',
+              '.YYYYYYYYYYYYYY.',
+              '.YYRRYYYYYYRRYY.',
+              'YYRRRRYYYYRRRRYY',
+              'YYRRRRYYYYRRRRYY',
+              'YYYRRYYYYYYRRYYY',
+              'YYYYYYYYYYYYYYYY',
+              'YYPPYYYYYYYYPPYY',
+              'YYYYKYYYYYYKYYYY',
+              '.YYYYKKKKKKYYYY.',
+              '.YYYYYKKKKYYYYY.',
+              '..YYYYYYYYYYYY..',
+              '....YYYYYYYY....'
+            ];
+            dict.Y = '#fde047';
+            drawMap(face, dict, st.ox, 1 + st.oy);
+          }
+        },
+        {
+          name: '賽博機器人',
+          draw: (st, t) => {
+            clearBuf('#07131a');
+            const scan = Math.floor((Math.sin(t * 0.12) + 1) * 3.5);
+            const ant = Math.floor(t / 15) % 2 ? '#f43f5e' : '#38bdf8';
+            const dict = { A: ant, S: '#94a3b8', D: '#475569', B: '#0f172a', C: '#38bdf8' };
+            const bot = [
+              '.......AA.......',
+              '.......SS.......',
+              '...SSSSSSSSSS...',
+              '..SDDDDDDDDDDS..',
+              '.SSBBBBBBBBBBSS.',
+              '.SSBBBBBBBBBBSS.',
+              '.SSBBBBBBBBBBSS.',
+              '..SDDDDDDDDDDS..',
+              '...SSCCCCCCSS...',
+              '....SSSSSSSS....',
+              '..DDDDDDDDDDDD..',
+              '.SSDDDDDDDDDDSS.',
+              '.SS.DDDDDDDD.SS.',
+              '....DDD..DDD....'
+            ];
+            drawMap(bot, dict, st.ox, 1 + st.oy);
+            // 掃描雷射眼
+            setPx(4 + scan + st.ox, 6 + st.oy, '#22d3ee');
+            setPx(5 + scan + st.ox, 6 + st.oy, '#ffffff');
+          }
+        },
+        {
+          name: '太空侵略者',
+          draw: (st, t) => {
+            clearBuf('#06120e');
+            const f = Math.floor(t / 18) % 2;
+            const col = f ? '#34d399' : '#10b981';
+            const s1 = [
+              '..G.....G..',
+              '...G...G...',
+              '..GGGGGGG..',
+              '.GG.GGG.GG.',
+              'GGGGGGGGGGG',
+              'G.GGGGGGG.G',
+              'G.G.....G.G',
+              '...GG.GG...'
+            ];
+            const s2 = [
+              '..G.....G..',
+              'G..G...G..G',
+              'G.GGGGGGG.G',
+              'GGG.GGG.GGG',
+              'GGGGGGGGGGG',
+              '.GGGGGGGGG.',
+              '..G.....G..',
+              '.G.......G.'
+            ];
+            drawMap(f ? s1 : s2, { G: col }, 2 + st.ox, 4 + st.oy);
+          }
+        },
+        {
+          name: '像素小幽靈',
+          draw: (st, t) => {
+            clearBuf('#0c1324');
+            const bob = Math.round(Math.sin(t * 0.12));
+            const dict = { G: '#38bdf8', L: '#7dd3fc', W: '#ffffff', B: '#1e3a8a' };
+            const ghost = [
+              '....LLLLLL....',
+              '..LLGGGGGGLL..',
+              '.LGGGGGGGGGG..',
+              '.GGWWGGGGWWGG.',
+              '.GGWBGGGGWBGG.',
+              '.GGGGGGGGGGGG.',
+              '.GGGGGGGGGGGG.',
+              '.GGGGGGGGGGGG.',
+              '.GGGGGGGGGGGG.',
+              '.GG.GG..GG.GG.',
+              '.G...G..G...G.'
+            ];
+            drawMap(ghost, dict, 1 + st.ox, 2 + bob + st.oy);
+          }
+        },
+        {
+          name: '招財小貓咪',
+          draw: (st, t) => {
+            clearBuf('#1c140d');
+            const wave = Math.floor(t / 16) % 2;
+            const dict = { W: '#f8fafc', P: '#fda4af', K: '#1e293b', G: '#fbbf24', R: '#ef4444' };
+            const cat = [
+              '..W........W..',
+              '.WPW......WPW.',
+              '.WWWWWWWWWWWW.',
+              'WWWWWWWWWWWWWW',
+              'WWWKWWWWWWKWWW',
+              'WWWWWWPPWWWWWW',
+              'WWWWKWWWWKWWWW',
+              '.WWWWKKKKWWWW.',
+              '..RRRRRRRRRR..',
+              '.WWWWGGGGWWWW.',
+              '.WWWWGGGGWWWW.',
+              '..WWWWWWWWWW..'
+            ];
+            drawMap(cat, dict, 1 + st.ox, 2 + st.oy);
+            // 舉起招財手
+            const pawY = wave ? 6 : 8;
+            setPx(14 + st.ox, pawY + st.oy, '#f8fafc');
+            setPx(14 + st.ox, pawY + 1 + st.oy, '#fda4af');
+          }
+        },
+        {
+          name: '火焰小精靈',
+          draw: (st, t) => {
+            clearBuf('#170907');
+            const f = Math.floor(t / 7) % 3;
+            const dict = { R: '#ef4444', O: '#f97316', Y: '#fde047', K: '#18181b' };
+            const flames = [
+              [
+                '.......Y......',
+                '......OYO.....',
+                '.....ROOOR....',
+                '....ROYYYOR...',
+                '...ROYYYYYOR..',
+                '..ROYYKYYKYYR.',
+                '..ROYYYYYYYYR.',
+                '...ROYYYYYYR..',
+                '....ROOOOOR...',
+                '.....RRRRR....'
+              ],
+              [
+                '......Y.......',
+                '.....OYO......',
+                '.....ROOOR....',
+                '....ROYYYOR...',
+                '...ROYYYYYOR..',
+                '..ROYYKYYKYYR.',
+                '..ROYYYYYYYYR.',
+                '...ROYYYYYYR..',
+                '....ROOOOOR...',
+                '.....RRRRR....'
+              ],
+              [
+                '........Y.....',
+                '.......OYO....',
+                '.....ROOOR....',
+                '....ROYYYOR...',
+                '...ROYYYYYOR..',
+                '..ROYYKYYKYYR.',
+                '..ROYYYYYYYYR.',
+                '...ROYYYYYYR..',
+                '....ROOOOOR...',
+                '.....RRRRR....'
+              ]
+            ];
+            drawMap(flames[f], dict, 1 + st.ox, 3 + st.oy);
+          }
+        },
+        {
+          name: '骷髏海盜王',
+          draw: (st, t) => {
+            clearBuf('#111115');
+            const eyeGlow = Math.floor(t / 14) % 2 ? '#ef4444' : '#f97316';
+            const dict = { H: '#1e293b', G: '#fbbf24', W: '#e2e8f0', E: eyeGlow, K: '#09090b' };
+            const pirate = [
+              '....HHHHHH....',
+              '..HHHHHHHHHH..',
+              '.HHHHGGGGHHHH.',
+              'HHHHHHHHHHHHHH',
+              '...WWWWWWWW...',
+              '..WWWWWWWWWW..',
+              '..WWEEWWEEWW..',
+              '..WWWWKKWWWW..',
+              '...WWWWWWWW...',
+              '....W.WW.W....',
+              '....W.WW.W....'
+            ];
+            drawMap(pirate, dict, 1 + st.ox, 2 + st.oy);
+          }
+        },
+        {
+          name: '微笑小太陽',
+          draw: (st, t) => {
+            clearBuf('#0c192c');
+            const ray = Math.floor(t / 15) % 2;
+            const dict = { Y: '#facc15', O: '#fb923c', K: '#422006' };
+            const sun = [
+              '....YYYYYY....',
+              '..YYYYYYYYYY..',
+              '.YYYYYYYYYYYY.',
+              '.YYYKKYYYYKKYY',
+              '.YYYYYYYYYYYY.',
+              '.YYYKOYYYYOKYY',
+              '.YYYYKKKKKYYY.',
+              '..YYYYYYYYYY..',
+              '....YYYYYY....'
+            ];
+            drawMap(sun, dict, 1 + st.ox, 3 + st.oy);
+            const rays = ray
+              ? [[7, 1], [8, 1], [7, 14], [8, 14], [1, 7], [14, 7]]
+              : [[3, 2], [12, 2], [3, 13], [12, 13], [1, 8], [14, 8]];
+            rays.forEach(([rx, ry]) => setPx(rx + st.ox, ry + st.oy, '#fde047'));
+          }
+        },
+        {
+          name: '外星飛碟 UFO',
+          draw: (st, t) => {
+            clearBuf('#050814');
+            const hover = Math.round(Math.sin(t * 0.14));
+            const beam = Math.floor(t / 8) % 2;
+            const dict = { C: '#67e8f9', S: '#94a3b8', L: '#a855f7', Y: '#fde047' };
+            const ufo = [
+              '......CCCC......',
+              '.....CCCCCC.....',
+              '...SSSSSSSSSS...',
+              '.SSYSSYSSYSSYSS.',
+              '..LLLLLLLLLLLL..'
+            ];
+            drawMap(ufo, dict, st.ox, 3 + hover + st.oy);
+            if (beam) {
+              for (let y = 8 + hover; y < 15; y++) {
+                const w = y - 6;
+                for (let x = 8 - w; x <= 7 + w; x++) {
+                  if ((x + y) % 2 === 0) setPx(x + st.ox, y, 'rgba(56, 189, 248, 0.55)');
+                }
+              }
+            }
+          }
+        },
+        {
+          name: '咬咬寶箱怪',
+          draw: (st, t) => {
+            clearBuf('#160f1d');
+            const open = Math.floor(t / 16) % 2 === 1;
+            const dict = { B: '#92400e', G: '#fbbf24', W: '#f8fafc', R: '#dc2626', E: '#ef4444' };
+            const closedBox = [
+              '..BBBBBBBBBB..',
+              '.BGGGGGGGGGGB.',
+              '.BBBBBBBBBBBB.',
+              '.BGGGGGGGGGGB.',
+              '.BBBBGGGGGBBB.',
+              '.BBBBGGGGGBBB.',
+              '.BGGGGGGGGGGB.',
+              '..BBBBBBBBBB..'
+            ];
+            const openBox = [
+              '..BBBBBBBBBB..',
+              '.BGGGGGGGGGGB.',
+              '.BWWWWWWWWWWB.',
+              '.BRRREEEERRRB.',
+              '.BRRRRRRRRRRB.',
+              '.BWWWWWWWWWWB.',
+              '.BGGGGGGGGGGB.',
+              '..BBBBBBBBBB..'
+            ];
+            drawMap(open ? openBox : closedBox, dict, 1 + st.ox, 4 + st.oy);
+          }
+        },
+        {
+          name: '音符小精靈',
+          draw: (st, t) => {
+            clearBuf('#0f0a1f');
+            const bounce = Math.abs(Math.round(Math.sin(t * 0.18) * 2));
+            const hue = (t * 3) % 360;
+            const col = `hsl(${hue}, 90%, 62%)`;
+            const note = [
+              '......NNNNNN',
+              '......NNNNNN',
+              '......NN..NN',
+              '......NN..NN',
+              '......NN..NN',
+              '..NNNNNN..NN',
+              '.NNNNNNN.NNN',
+              '.NNNNNNN.NNN',
+              '..NNNNN..NNN'
+            ];
+            drawMap(note, { N: col }, 1 + st.ox, 4 - bounce + st.oy);
+          }
+        }
+      ];
+
+      // --- 4. 模式 2：5 種動態粒子與物理沙盒 ---
+      const SANDBOX_MODES = [
+        { name: '霓虹煙火秀' },
+        { name: '駭客數位雨' },
+        { name: '營火與火星' },
+        { name: '重力彈力球' },
+        { name: '螺旋星雲陣' }
+      ];
+
+      const sandboxState = {
+        subIdx: 0,
+        windX: 0,
+        gravX: 0,
+        gravY: 0.08,
+        swirlSpeed: 0.08,
+        fireworks: [],
+        rainCols: Array.from({ length: 16 }, () => ({
+          y: Math.random() * 16,
+          speed: 0.15 + Math.random() * 0.25,
+          len: 4 + Math.floor(Math.random() * 6),
+          hue: 135
+        })),
+        balls: [
+          { x: 4, y: 3, vx: 0.22, vy: 0.1, col: '#fb7185' },
+          { x: 11, y: 5, vx: -0.18, vy: 0.15, col: '#38bdf8' },
+          { x: 7, y: 2, vx: 0.14, vy: -0.12, col: '#fbbf24' },
+          { x: 9, y: 8, vx: -0.2, vy: -0.16, col: '#34d399' }
+        ]
+      };
+
+      function launchFirework(tx = Math.floor(Math.random() * 10) + 3, ty = Math.floor(Math.random() * 6) + 2) {
+        const hue = Math.floor(Math.random() * 360);
+        const pts = [];
+        for (let i = 0; i < 16; i++) {
+          const ang = (Math.PI * 2 * i) / 16;
+          const spd = 0.12 + (i % 2) * 0.12;
+          pts.push({
+            x: tx, y: ty,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 28,
+            hue: (hue + i * 12) % 360
+          });
+        }
+        sandboxState.fireworks.push(...pts);
+        playTone(520 + Math.random() * 300, 0.12, 'triangle', 0.1);
+      }
+
+      function updateSandbox(t) {
+        const sub = sandboxState.subIdx;
+        if (sub === 0) {
+          // 霓虹煙火秀
+          clearBuf('#070812');
+          if (t % 38 === 0 && sandboxState.fireworks.length < 40) launchFirework();
+          for (let i = sandboxState.fireworks.length - 1; i >= 0; i--) {
+            const p = sandboxState.fireworks[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.008;
+            p.life--;
+            if (p.life <= 0) {
+              sandboxState.fireworks.splice(i, 1);
+            } else {
+              const l = Math.min(68, p.life * 2.5);
+              setPx(p.x, p.y, `hsl(${p.hue}, 95%, ${l}%)`);
+            }
+          }
+        } else if (sub === 1) {
+          // 駭客數位雨
+          clearBuf('#030b06');
+          sandboxState.rainCols.forEach((c, x) => {
+            c.y += c.speed;
+            if (c.y - c.len > 16) c.y = 0;
+            for (let k = 0; k < c.len; k++) {
+              const py = Math.floor(c.y) - k;
+              if (py >= 0 && py < 16) {
+                const light = k === 0 ? 82 : Math.max(18, 60 - k * 8);
+                setPx(x, py, `hsl(${c.hue}, 90%, ${light}%)`);
+              }
+            }
+          });
+        } else if (sub === 2) {
+          // 營火與火星
+          clearBuf('#120906');
+          // 木柴
+          for (let x = 4; x <= 11; x++) setPx(x, 14, '#78350f');
+          for (let x = 5; x <= 10; x++) setPx(x, 13, '#92400e');
+          // 動態火焰
+          for (let y = 5; y <= 12; y++) {
+            const progress = (12 - y) / 7;
+            const halfW = Math.max(1, Math.round((1 - progress * 0.75) * 4));
+            const sway = Math.round(Math.sin(t * 0.25 + y * 0.7) * 1 + sandboxState.windX * progress * 3);
+            for (let dx = -halfW; dx <= halfW; dx++) {
+              const col = progress > 0.65 ? '#ef4444' : (Math.abs(dx) <= 1 ? '#fde047' : '#f97316');
+              setPx(8 + dx + sway, y, col);
+            }
+          }
+          // 飄起火星
+          const sparkY = 4 - (Math.floor(t / 5) % 5);
+          const sparkX = 8 + Math.round(Math.sin(t * 0.3) * 2 + sandboxState.windX * 4);
+          setPx(sparkX, sparkY, '#fde047');
+        } else if (sub === 3) {
+          // 重力彈力球陣
+          clearBuf('#0a0d16');
+          sandboxState.balls.forEach(b => {
+            b.vx += sandboxState.gravX;
+            b.vy += sandboxState.gravY;
+            b.x += b.vx;
+            b.y += b.vy;
+            if (b.x < 0.5) { b.x = 0.5; b.vx = Math.abs(b.vx) * 0.92; }
+            if (b.x > 14.5) { b.x = 14.5; b.vx = -Math.abs(b.vx) * 0.92; }
+            if (b.y < 0.5) { b.y = 0.5; b.vy = Math.abs(b.vy) * 0.92; }
+            if (b.y > 14.5) { b.y = 14.5; b.vy = -Math.abs(b.vy) * 0.92; }
+            const ix = Math.round(b.x), iy = Math.round(b.y);
+            setPx(ix, iy, b.col);
+            setPx(ix + 1, iy, b.col);
+            setPx(ix, iy + 1, b.col);
+            setPx(ix + 1, iy + 1, b.col);
+          });
+        } else if (sub === 4) {
+          // 螺旋星雲漩渦
+          clearBuf('#06060e');
+          const cx = 7.5, cy = 7.5;
+          for (let y = 0; y < 16; y++) {
+            for (let x = 0; x < 16; x++) {
+              const dx = x - cx, dy = y - cy;
+              const dist = Math.hypot(dx, dy);
+              const angle = Math.atan2(dy, dx);
+              const wave = Math.sin(dist * 1.1 - t * sandboxState.swirlSpeed + angle * 2);
+              if (wave > 0.15) {
+                const hue = (dist * 24 + t * 2.5) % 360;
+                setPx(x, y, `hsl(${hue}, 88%, 56%)`);
+              }
+            }
+          }
+        }
+      }
+
+      // --- 5. 其他 4 種經典互動與遊戲模式 ---
+      const charState = { idx: 0, ox: 0, oy: 0, actionTimer: 0 };
+
+      const snakeState = {
+        body: [{ x: 7, y: 8 }, { x: 6, y: 8 }, { x: 5, y: 8 }],
+        dir: { x: 1, y: 0 },
+        nextDir: { x: 1, y: 0 },
+        food: { x: 12, y: 8 },
+        score: 0,
+        dead: false,
+        acc: 0
+      };
+
+      function resetSnake() {
+        snakeState.body = [{ x: 7, y: 8 }, { x: 6, y: 8 }, { x: 5, y: 8 }];
+        snakeState.dir = { x: 1, y: 0 };
+        snakeState.nextDir = { x: 1, y: 0 };
+        snakeState.score = 0;
+        snakeState.dead = false;
+        spawnFood();
+        updateHud();
+      }
+
+      function spawnFood() {
+        let fx, fy;
+        do {
+          fx = Math.floor(Math.random() * 16);
+          fy = Math.floor(Math.random() * 16);
+        } while (snakeState.body.some(s => s.x === fx && s.y === fy));
+        snakeState.food = { x: fx, y: fy };
+      }
+
+      const catchState = {
+        paddleX: 6,
+        items: [],
+        score: 0,
+        dead: false,
+        acc: 0
+      };
+
+      function resetCatch() {
+        catchState.paddleX = 6;
+        catchState.items = [];
+        catchState.score = 0;
+        catchState.dead = false;
+        updateHud();
+      }
+
+      const PALETTE = [
+        { name: '霓虹紅', col: '#fb7185' },
+        { name: '太陽金', col: '#fbbf24' },
+        { name: '翡翠綠', col: '#34d399' },
+        { name: '電光藍', col: '#38bdf8' },
+        { name: '夢幻紫', col: '#c084fc' },
+        { name: '純潔白', col: '#f8fafc' },
+        { name: '活力橘', col: '#fb923c' },
+        { name: '橡皮擦', col: null }
+      ];
+      const paintState = {
+        grid: Array.from({ length: 16 }, () => Array(16).fill(null)),
+        cx: 7,
+        cy: 7,
+        brushIdx: 0
+      };
+      // 預設笑臉畫作
+      [[5, 5], [10, 5], [4, 9], [5, 10], [6, 11], [7, 11], [8, 11], [9, 11], [10, 10], [11, 9]]
+        .forEach(([x, y]) => { paintState.grid[y][x] = '#fbbf24'; });
+
+      const WAVE_SHAPES = ['同心圓波', '菱形脈衝', '十字雷射'];
+      const rippleState = {
+        shapeIdx: 0,
+        waves: []
+      };
+
+      function addRipple(x, y, play = true) {
+        rippleState.waves.push({
+          x, y,
+          r: 0.4,
+          hue: Math.floor(Math.random() * 360),
+          shape: rippleState.shapeIdx
+        });
+        if (play) {
+          const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 659.25];
+          playTone(notes[(x + y) % notes.length], 0.18, 'sine', 0.12);
+        }
+      }
+
+      // --- 6. 模式管理與極簡 HUD 更新 ---
+      const MODES = [
+        { id: 'character', name: '經典角色圖鑑' },
+        { id: 'sandbox', name: '粒子物理沙盒' },
+        { id: 'snake', name: '16×16 貪食蛇' },
+        { id: 'catch', name: '接星星大挑戰' },
+        { id: 'paint', name: '點陣像素畫板' },
+        { id: 'ripple', name: '音律波紋燈陣' }
+      ];
+      let modeIdx = 0;
+
+      const hudMode = document.getElementById('hud-mode');
+      const hudSub = document.getElementById('hud-sub');
+
+      function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+      function updateHud() {
+        const m = MODES[modeIdx];
+        hudMode.textContent = m.name;
+        if (m.id === 'character') {
+          hudSub.textContent = `${pad2(charState.idx + 1)}/${pad2(CHARACTERS.length)} ${CHARACTERS[charState.idx].name}`;
+        } else if (m.id === 'sandbox') {
+          hudSub.textContent = `${pad2(sandboxState.subIdx + 1)}/${pad2(SANDBOX_MODES.length)} ${SANDBOX_MODES[sandboxState.subIdx].name}`;
+        } else if (m.id === 'snake') {
+          hudSub.textContent = `分數 ${snakeState.score}`;
+        } else if (m.id === 'catch') {
+          hudSub.textContent = `分數 ${catchState.score}`;
+        } else if (m.id === 'paint') {
+          hudSub.textContent = `${pad2(paintState.brushIdx + 1)}/${pad2(PALETTE.length)} ${PALETTE[paintState.brushIdx].name}`;
+        } else if (m.id === 'ripple') {
+          hudSub.textContent = `${pad2(rippleState.shapeIdx + 1)}/${pad2(WAVE_SHAPES.length)} ${WAVE_SHAPES[rippleState.shapeIdx]}`;
+        }
+      }
+
+      // --- 7. 主遊戲迴圈 (60fps requestAnimationFrame) ---
+      let frameTick = 0;
+
+      function mainLoop() {
+        frameTick++;
+        const mode = MODES[modeIdx].id;
+
+        if (mode === 'character') {
+          if (charState.actionTimer > 0) charState.actionTimer--;
+          CHARACTERS[charState.idx].draw(charState, frameTick);
+        } else if (mode === 'sandbox') {
+          updateSandbox(frameTick);
+        } else if (mode === 'snake') {
+          clearBuf('#080d09');
+          if (!snakeState.dead) {
+            snakeState.acc++;
+            if (snakeState.acc >= 9) { // 約 6.6 格/秒 舒適速度
+              snakeState.acc = 0;
+              snakeState.dir = snakeState.nextDir;
+              const head = {
+                x: (snakeState.body[0].x + snakeState.dir.x + 16) % 16,
+                y: (snakeState.body[0].y + snakeState.dir.y + 16) % 16
+              };
+              if (snakeState.body.some(s => s.x === head.x && s.y === head.y)) {
+                snakeState.dead = true;
+                playTone(130, 0.3, 'sawtooth', 0.14);
+              } else {
+                snakeState.body.unshift(head);
+                if (head.x === snakeState.food.x && head.y === snakeState.food.y) {
+                  snakeState.score += 10;
+                  updateHud();
+                  spawnClickBurst(head.x, head.y);
+                  playTone(660, 0.08, 'square', 0.11);
+                  spawnFood();
+                } else {
+                  snakeState.body.pop();
+                }
+              }
+            }
+          }
+          setPx(snakeState.food.x, snakeState.food.y, Math.floor(frameTick / 10) % 2 ? '#fb7185' : '#fda4af');
+          snakeState.body.forEach((s, i) => {
+            setPx(s.x, s.y, snakeState.dead ? '#ef4444' : (i === 0 ? '#a3e635' : '#22c55e'));
+          });
+        } else if (mode === 'catch') {
+          clearBuf('#090c14');
+          if (!catchState.dead) {
+            catchState.acc++;
+            const spawnRate = Math.max(18, 34 - Math.floor(catchState.score / 30));
+            const fallRate = Math.max(6, 11 - Math.floor(catchState.score / 50));
+            if (catchState.acc % spawnRate === 0) {
+              catchState.items.push({
+                x: Math.floor(Math.random() * 16),
+                y: 0,
+                type: Math.random() < 0.25 ? 'bomb' : (Math.random() < 0.2 ? 'heart' : 'star')
+              });
+            }
+            if (catchState.acc % fallRate === 0) {
+              for (let i = catchState.items.length - 1; i >= 0; i--) {
+                const it = catchState.items[i];
+                it.y++;
+                if (it.y === 14 && it.x >= catchState.paddleX && it.x <= catchState.paddleX + 3) {
+                  if (it.type === 'bomb') {
+                    catchState.dead = true;
+                    spawnClickBurst(it.x, 14);
+                    playTone(120, 0.35, 'sawtooth', 0.15);
+                  } else {
+                    catchState.score += it.type === 'heart' ? 20 : 10;
+                    updateHud();
+                    spawnClickBurst(it.x, 13);
+                    playTone(it.type === 'heart' ? 880 : 740, 0.08, 'triangle', 0.12);
+                  }
+                  catchState.items.splice(i, 1);
+                } else if (it.y > 15) {
+                  catchState.items.splice(i, 1);
+                }
+              }
+            }
+          }
+          catchState.items.forEach(it => {
+            const c = it.type === 'bomb' ? '#ef4444' : (it.type === 'heart' ? '#fb7185' : '#fbbf24');
+            setPx(it.x, it.y, c);
+          });
+          const padCol = catchState.dead ? '#ef4444' : '#38bdf8';
+          for (let i = 0; i < 4; i++) setPx(catchState.paddleX + i, 14, padCol);
+        } else if (mode === 'paint') {
+          clearBuf('#101318');
+          for (let y = 0; y < 16; y++) {
+            for (let x = 0; x < 16; x++) {
+              if (paintState.grid[y][x]) setPx(x, y, paintState.grid[y][x]);
+            }
+          }
+          if (Math.floor(frameTick / 12) % 2 === 0) {
+            const brushCol = PALETTE[paintState.brushIdx].col || '#64748b';
+            setPx(paintState.cx, paintState.cy, brushCol);
+          }
+        } else if (mode === 'ripple') {
+          clearBuf('#070910');
+          // 底部音律律動條
+          for (let x = 0; x < 16; x++) {
+            const h = Math.max(1, Math.round(2 + Math.sin(frameTick * 0.1 + x * 0.55) * 1.6));
+            for (let k = 0; k < h; k++) {
+              setPx(x, 15 - k, `hsl(${(x * 20 + frameTick) % 360}, 75%, 34%)`);
+            }
+          }
+          for (let i = rippleState.waves.length - 1; i >= 0; i--) {
+            const w = rippleState.waves[i];
+            w.r += 0.28;
+            if (w.r > 16) {
+              rippleState.waves.splice(i, 1);
+              continue;
+            }
+            const light = Math.max(18, 62 - w.r * 2.5);
+            const col = `hsl(${w.hue}, 92%, ${light}%)`;
+            for (let y = 0; y < 16; y++) {
+              for (let x = 0; x < 16; x++) {
+                const dx = Math.abs(x - w.x), dy = Math.abs(y - w.y);
+                let hit = false;
+                if (w.shape === 0) hit = Math.abs(Math.hypot(dx, dy) - w.r) < 0.7;
+                else if (w.shape === 1) hit = Math.abs((dx + dy) - w.r * 1.2) < 0.8;
+                else hit = (dx === 0 && Math.abs(dy - w.r) < 0.9) || (dy === 0 && Math.abs(dx - w.r) < 0.9);
+                if (hit) setPx(x, y, col);
+              }
+            }
+          }
+        }
+
+        // 渲染點擊互動粒子特效
+        for (let i = sparkParticles.length - 1; i >= 0; i--) {
+          const p = sparkParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.015;
+          p.life--;
+          if (p.life <= 0) sparkParticles.splice(i, 1);
+          else setPx(p.x, p.y, p.color);
+        }
+
+        renderCanvas();
+        requestAnimationFrame(mainLoop);
+      }
+
+      // --- 8. 互動控制指令 ---
+      function handleDirection(dir) {
+        const mode = MODES[modeIdx].id;
+        if (mode === 'character') {
+          if (dir === 'left') charState.ox = Math.max(-2, charState.ox - 1);
+          if (dir === 'right') charState.ox = Math.min(2, charState.ox + 1);
+          if (dir === 'up') charState.oy = Math.max(-2, charState.oy - 1);
+          if (dir === 'down') charState.oy = Math.min(1, charState.oy + 1);
+          charState.actionTimer = 18;
+        } else if (mode === 'sandbox') {
+          if (dir === 'left') { sandboxState.windX = -0.8; sandboxState.gravX = -0.06; sandboxState.swirlSpeed = -0.1; }
+          if (dir === 'right') { sandboxState.windX = 0.8; sandboxState.gravX = 0.06; sandboxState.swirlSpeed = 0.1; }
+          if (dir === 'up') { sandboxState.gravY = -0.07; launchFirework(); }
+          if (dir === 'down') { sandboxState.gravY = 0.08; sandboxState.windX = 0; sandboxState.gravX = 0; }
+        } else if (mode === 'snake') {
+          if (dir === 'up' && snakeState.dir.y !== 1) snakeState.nextDir = { x: 0, y: -1 };
+          if (dir === 'down' && snakeState.dir.y !== -1) snakeState.nextDir = { x: 0, y: 1 };
+          if (dir === 'left' && snakeState.dir.x !== 1) snakeState.nextDir = { x: -1, y: 0 };
+          if (dir === 'right' && snakeState.dir.x !== -1) snakeState.nextDir = { x: 1, y: 0 };
+        } else if (mode === 'catch') {
+          if (dir === 'left') catchState.paddleX = Math.max(0, catchState.paddleX - 1);
+          if (dir === 'right') catchState.paddleX = Math.min(12, catchState.paddleX + 1);
+          if (dir === 'down' && catchState.dead) resetCatch();
+        } else if (mode === 'paint') {
+          if (dir === 'left') paintState.cx = (paintState.cx + 15) % 16;
+          if (dir === 'right') paintState.cx = (paintState.cx + 1) % 16;
+          if (dir === 'up') paintState.cy = (paintState.cy + 15) % 16;
+          if (dir === 'down') paintState.cy = (paintState.cy + 1) % 16;
+        } else if (mode === 'ripple') {
+          const rx = dir === 'left' ? 3 : dir === 'right' ? 12 : 7;
+          const ry = dir === 'up' ? 3 : dir === 'down' ? 12 : 7;
+          addRipple(rx, ry, true);
+        }
+      }
+
+      function handlePlus() {
+        const mode = MODES[modeIdx].id;
+        if (mode === 'character') {
+          charState.idx = (charState.idx + 1) % CHARACTERS.length;
+          charState.ox = 0;
+          charState.oy = 0;
+          spawnClickBurst(7, 7);
+          playTone(587.33, 0.07, 'square', 0.1);
+        } else if (mode === 'sandbox') {
+          sandboxState.subIdx = (sandboxState.subIdx + 1) % SANDBOX_MODES.length;
+          if (sandboxState.subIdx === 0) launchFirework(7, 5);
+          playTone(659.25, 0.07, 'triangle', 0.1);
+        } else if (mode === 'snake') {
+          resetSnake();
+          playTone(523.25, 0.08);
+        } else if (mode === 'catch') {
+          resetCatch();
+          playTone(523.25, 0.08);
+        } else if (mode === 'paint') {
+          paintState.brushIdx = (paintState.brushIdx + 1) % PALETTE.length;
+          playTone(480 + paintState.brushIdx * 55, 0.06);
+        } else if (mode === 'ripple') {
+          rippleState.shapeIdx = (rippleState.shapeIdx + 1) % WAVE_SHAPES.length;
+          addRipple(7, 7, true);
+        }
+        updateHud();
+      }
+
+      function handleSwitchMode() {
+        modeIdx = (modeIdx + 1) % MODES.length;
+        if (MODES[modeIdx].id === 'ripple') addRipple(7, 7, false);
+        if (MODES[modeIdx].id === 'sandbox' && sandboxState.subIdx === 0) launchFirework(7, 5);
+        playTone(440, 0.06, 'square', 0.09);
+        setTimeout(() => playTone(659.25, 0.08, 'square', 0.09), 50);
+        updateHud();
+      }
+
+      function handleBrightness() {
+        brightnessIdx = (brightnessIdx + 1) % BRIGHTNESS_LEVELS.length;
+        playTone(720 + brightnessIdx * 80, 0.05, 'sine', 0.1);
+      }
+
+      // --- 9. 零延遲 Pointer 事件綁定 ---
+      function bindKey(id, pitch, fn) {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          el.classList.add('pressed');
+          playMechClick(pitch);
+          fn();
+        });
+        const release = () => el.classList.remove('pressed');
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointerleave', release);
+        el.addEventListener('pointercancel', release);
+      }
+
+      bindKey('btn-m', 0.95, handleSwitchMode);
+      bindKey('btn-plus', 1.05, handlePlus);
+      bindKey('btn-sun', 1.12, handleBrightness);
+      bindKey('btn-left', 1.0, () => handleDirection('left'));
+      bindKey('btn-down', 0.92, () => handleDirection('down'));
+      bindKey('btn-right', 1.0, () => handleDirection('right'));
+
+      // 螢幕觸控 / 連筆繪畫
+      let isPointerDown = false;
+      function getGridCoord(e) {
+        const rect = canvas.getBoundingClientRect();
+        const gx = Math.floor(((e.clientX - rect.left) / rect.width) * 16);
+        const gy = Math.floor(((e.clientY - rect.top) / rect.height) * 16);
+        return {
+          x: Math.max(0, Math.min(15, gx)),
+          y: Math.max(0, Math.min(15, gy))
+        };
+      }
+
+      function onCanvasInteract(e, isMove = false) {
+        const { x, y } = getGridCoord(e);
+        const mode = MODES[modeIdx].id;
+
+        if (mode === 'paint') {
+          paintState.cx = x;
+          paintState.cy = y;
+          paintState.grid[y][x] = PALETTE[paintState.brushIdx].col;
+          if (!isMove) playTone(520, 0.04, 'sine', 0.06);
+        } else if (!isMove) {
+          if (mode === 'character') {
+            charState.actionTimer = 22;
+            spawnClickBurst(x, y);
+            playTone(660, 0.08, 'triangle', 0.11);
+          } else if (mode === 'sandbox') {
+            if (sandboxState.subIdx === 0) launchFirework(x, y);
+            else spawnClickBurst(x, y);
+          } else if (mode === 'ripple') {
+            addRipple(x, y, true);
+          } else if (mode === 'catch') {
+            catchState.paddleX = Math.max(0, Math.min(12, x - 1));
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isPointerDown = true;
+        canvas.setPointerCapture(e.pointerId);
+        onCanvasInteract(e, false);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (isPointerDown) onCanvasInteract(e, true);
+      });
+      canvas.addEventListener('pointerup', () => { isPointerDown = false; });
+
+      // 金色搖桿控制
+      const leverEl = document.getElementById('gold-lever');
+      const knobEl = document.getElementById('lever-knob');
+      let leverActive = false;
+      let startX = 0, startY = 0, triggered = false;
+
+      leverEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        leverActive = true;
+        triggered = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        leverEl.setPointerCapture(e.pointerId);
+      });
+
+      leverEl.addEventListener('pointermove', (e) => {
+        if (!leverActive) return;
+        const dx = Math.max(-13, Math.min(13, e.clientX - startX));
+        const dy = Math.max(-22, Math.min(22, e.clientY - startY));
+        knobEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+
+        if (!triggered && (Math.abs(dx) > 8 || Math.abs(dy) > 10)) {
+          triggered = true;
+          playMechClick(1.18);
+          if (Math.abs(dy) >= Math.abs(dx)) handleDirection(dy < 0 ? 'up' : 'down');
+          else handleDirection(dx < 0 ? 'left' : 'right');
+        }
+      });
+
+      leverEl.addEventListener('pointerup', () => {
+        if (!leverActive) return;
+        if (!triggered) {
+          knobEl.style.transform = 'translate(-50%, calc(-50% - 15px))';
+          playMechClick(1.18);
+          handleDirection('up');
+          setTimeout(() => { knobEl.style.transform = 'translate(-50%, -50%)'; }, 110);
+        } else {
+          knobEl.style.transform = 'translate(-50%, -50%)';
+        }
+        leverActive = false;
+      });
+
+      // 實體鍵盤支援
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+        if (k === 'm') { playMechClick(0.95); handleSwitchMode(); }
+        else if (k === '+' || k === '=' || k === ' ') { playMechClick(1.05); handlePlus(); }
+        else if (k === 'b') { playMechClick(1.12); handleBrightness(); }
+        else if (k === 'arrowleft' || k === 'a') { playMechClick(1.0); handleDirection('left'); }
+        else if (k === 'arrowdown' || k === 's') { playMechClick(0.92); handleDirection('down'); }
+        else if (k === 'arrowright' || k === 'd') { playMechClick(1.0); handleDirection('right'); }
+        else if (k === 'arrowup' || k === 'w') { playMechClick(1.18); handleDirection('up'); }
+      });
+
+      // 音效開關
+      document.getElementById('sound-toggle').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+        document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+        if (soundEnabled) playMechClick(1.1);
+      });
+
+      updateHud();
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>
